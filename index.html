@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>PJSK 私車排班系統 Discord Bot — 完整建構教學手冊</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;500;600;700;900&family=Noto+Sans+TC:wght@300;400&family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=STIX+Two+Math&family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════════
+   ROOT — Classical Book Design System
+   ══════════════════════════════════════════════════ */
+:root {
+  --paper: #FFFFF8;
+  --paper-warm: #FDFAF3;
+  --ink: #1A1A1A;
+  --ink-light: #4A4A4A;
+  --ink-faint: #8A8A8A;
+  --ink-ghost: #C0C0C0;
+  --rule: #2A2A2A;
+  --rule-light: #D8D4CC;
+  --rule-faint: #EEEBE4;
+  --accent: #8B0000;
+  --accent-light: #F8F0F0;
+  --margin-note: #6B6B6B;
+  --code-bg: #F6F4EE;
+  --code-border: #E0DDD6;
+}
+
+*, *::before, *::after {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+}
+
+html {
+font-size: 17px;
+scroll-behavior: smooth;
+-webkit-text-size-adjust: 100%;
+}
+
+body {
+font-family: ‘Noto Serif TC’, ‘Songti SC’, ‘SimSun’, ‘PMingLiU’, serif;
+background: var(–paper);
+color: var(–ink);
+line-height: 2;
+letter-spacing: 0.04em;
+-webkit-font-smoothing: antialiased;
+text-rendering: optimizeLegibility;
+}
+
+/* ══════════════════════════════════════════════════
+COVER — Traditional Book Title Page
+══════════════════════════════════════════════════ */
+.cover {
+min-height: 100vh;
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+text-align: center;
+padding: 3rem 2rem;
+background: var(–paper-warm);
+position: relative;
+}
+
+.cover::before,
+.cover::after {
+content: ‘’;
+position: absolute;
+left: 50%;
+transform: translateX(-50%);
+width: 40%;
+max-width: 180px;
+height: 1px;
+background: var(–rule);
+}
+
+.cover::before { top: 15%; }
+.cover::after { bottom: 15%; }
+
+.cover-rule-ornament {
+font-family: ‘STIX Two Text’, ‘Times New Roman’, serif;
+font-size: 1.2rem;
+color: var(–ink-faint);
+letter-spacing: 0.8em;
+margin-bottom: 2.5rem;
+}
+
+.cover h1 {
+font-family: ‘Noto Serif TC’, ‘Songti SC’, serif;
+font-weight: 900;
+font-size: clamp(1.6rem, 4.5vw, 2.4rem);
+line-height: 1.5;
+letter-spacing: 0.12em;
+margin-bottom: 0.4rem;
+}
+
+.cover-en {
+font-family: ‘STIX Two Text’, ‘Times New Roman’, serif;
+font-size: clamp(0.72rem, 1.8vw, 0.82rem);
+font-weight: 400;
+font-style: italic;
+color: var(–ink-light);
+letter-spacing: 0.08em;
+margin-bottom: 2.5rem;
+}
+
+.cover-desc {
+font-weight: 300;
+font-size: 0.88rem;
+color: var(–ink-light);
+line-height: 2.2;
+max-width: 380px;
+margin-bottom: 3rem;
+letter-spacing: 0.06em;
+}
+
+.cover-meta {
+font-family: ‘STIX Two Text’, ‘Times New Roman’, serif;
+font-size: 0.72rem;
+color: var(–ink-faint);
+letter-spacing: 0.1em;
+line-height: 2.4;
+}
+
+/* ══════════════════════════════════════════════════
+NAVIGATION — Minimal Collapsible TOC
+══════════════════════════════════════════════════ */
+.toc-bar {
+position: sticky;
+top: 0;
+z-index: 100;
+background: rgba(255,255,248,0.95);
+backdrop-filter: blur(8px);
+border-bottom: 0.5px solid var(–rule-light);
+}
+
+.toc-trigger {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 0.6rem 1.8rem;
+cursor: pointer;
+user-select: none;
+font-size: 0.72rem;
+letter-spacing: 0.15em;
+color: var(–ink-faint);
+}
+
+.toc-trigger .arr {
+font-family: ‘STIX Two Math’, serif;
+transition: transform 0.3s;
+}
+
+.toc-trigger.open .arr { transform: rotate(180deg); }
+
+.toc-body {
+max-height: 0;
+overflow: hidden;
+transition: max-height 0.5s ease;
+}
+
+.toc-body.open {
+max-height: 85vh;
+overflow-y: auto;
+}
+
+.toc-list {
+list-style: none;
+padding: 0 1.8rem 1.2rem;
+}
+
+.toc-list a {
+display: flex;
+align-items: baseline;
+gap: 0.6rem;
+padding: 0.35rem 0;
+text-decoration: none;
+color: var(–ink-light);
+font-size: 0.82rem;
+line-height: 1.8;
+border-bottom: 0.5px solid var(–rule-faint);
+transition: color 0.2s;
+}
+
+.toc-list a:active { color: var(–accent); }
+
+.toc-list .ch-num {
+font-family: ‘STIX Two Text’, ‘Times New Roman’, serif;
+font-style: italic;
+font-size: 0.75rem;
+color: var(–ink-ghost);
+flex-shrink: 0;
+min-width: 2.5rem;
+}
+
+.toc-list .ch-link {
+font-weight: 600;
+color: var(–ink);
+}
+
+.toc-list .sec-link {
+padding-left: 2.8rem;
+font-weight: 400;
+}
+
+/* ══════════════════════════════════════════════════
+PAGE BODY
+══════════════════════════════════════════════════ */
+.page {
+max-width: 640px;
+margin: 0 auto;
+padding: 0 1.6rem 5rem;
+}
+
+/* ══════════════════════════════════════════════════
+CHAPTER HEADINGS — Traditional Book Style
+══════════════════════════════════════════════════ */
+.ch-head {
+margin: 4rem 0 2rem;
+padding: 2.5rem 0 1.5rem;
+border-top: 2px solid var(–rule);
+border-bottom: 0.5px solid var(–rule-light);
+text-align: center;
+}
+
+.ch-head .num {
+display: block;
+font-family: ‘STIX Two Text’, ‘Times New Roman’, serif;
+font-style: italic;
+font-size: 0.7rem;
+letter-spacing: 0.25em;
+color: var(–ink-faint);
+margin-bottom: 0.8rem;
+}
+
+.ch-head h2 {
+font-family: ‘Noto Serif TC’, ‘Songti SC’, serif;
+font-weight: 700;
+font-size: 1.35rem;
+letter-spacing: 0.15em;
+line-height: 1.6;
+margin-bottom: 0.3rem;
+}
+
+.ch-head .sub {
+font-family: ‘STIX Two Text’, ‘Times New Roman’, serif;
+font-style: italic;
+font-size: 0.78rem;
+color: var(–ink-faint);
+letter-spacing: 0.05em;
+}
+
+/* ══════════════════════════════════════════════════
+SECTION HEADINGS
+══════════════════════════════════════════════════ */
+h3 {
+font-family: ‘Noto Serif TC’, ‘Songti SC’, serif;
+font-weight: 600;
+font-size: 1.05rem;
+letter-spacing: 0.1em;
+margin: 2.5rem 0 1rem;
+padding-bottom: 0.4rem;
+border-bottom: 0.5px solid var(–rule-light);
+}
+
+h3 .sec-id {
+font-family: ‘STIX Two Text’, ‘Times New Roman’, serif;
+font-weight: 400;
+font-style: italic;
+color: var(–ink-faint);
+margin-right: 0.5rem;
+font-size: 0.9rem;
+}
+
+h4 {
+font-family: ‘Noto Serif TC’, serif;
+font-weight: 600;
+font-size: 0.95rem;
+margin: 1.8rem 0 0.7rem;
+letter-spacing: 0.06em;
+}
+
+/* ══════════════════════════════════════════════════
+TEXT
+══════════════════════════════════════════════════ */
+p {
+margin-bottom: 0.8rem;
+text-align: justify;
+hyphens: auto;
+font-size: 0.92rem;
+}
+
+p.first-para::first-letter {
+font-size: 2.4em;
+float: left;
+line-height: 1;
+margin: 0.05em 0.12em 0 0;
+font-weight: 700;
+color: var(–accent);
+}
+
+strong { font-weight: 600; }
+
+em {
+font-style: normal;
+border-bottom: 0.5px solid var(–ink-ghost);
+}
+
+.en {
+font-family: ‘STIX Two Text’, ‘Times New Roman’, serif;
+}
+
+.math {
+font-family: ‘STIX Two Math’, ‘Cambria Math’, ‘Latin Modern Math’, serif;
+font-style: italic;
+}
+
+/* ══════════════════════════════════════════════════
+CODE
+══════════════════════════════════════════════════ */
+pre {
+background: var(–code-bg);
+border: 0.5px solid var(–code-border);
+padding: 1rem 1.2rem;
+overflow-x: auto;
+font-family: ‘Source Code Pro’, ‘Menlo’, monospace;
+font-size: 0.76rem;
+line-height: 1.85;
+margin: 0.8rem 0 1.2rem;
+-webkit-overflow-scrolling: touch;
+position: relative;
+color: var(–ink);
+}
+
+pre .tag {
+position: absolute;
+top: 0;
+right: 0;
+font-family: ‘STIX Two Text’, serif;
+font-style: italic;
+font-size: 0.62rem;
+color: var(–ink-faint);
+padding: 0.15rem 0.6rem;
+border-bottom: 0.5px solid var(–code-border);
+border-left: 0.5px solid var(–code-border);
+letter-spacing: 0.02em;
+}
+
+code {
+font-family: ‘Source Code Pro’, ‘Menlo’, monospace;
+font-size: 0.84em;
+background: var(–code-bg);
+border: 0.5px solid var(–code-border);
+padding: 0.1em 0.35em;
+color: var(–ink);
+}
+
+pre code {
+background: none;
+border: none;
+padding: 0;
+font-size: inherit;
+}
+
+/* Syntax — muted, scholarly */
+.kw { color: #5B4A8A; }
+.str { color: #2E6B3A; }
+.cm { color: #9A9A9A; font-style: italic; }
+.fn { color: #1A5276; }
+.num { color: #8B4513; }
+.dec { color: #6B3A6B; }
+.op { color: #555; }
+.cls { color: #2E4057; }
+.var { color: #333; }
+.imp { color: #5B4A8A; }
+
+/* ══════════════════════════════════════════════════
+CALLOUT — Minimal margin-note style
+══════════════════════════════════════════════════ */
+.note {
+margin: 1rem 0;
+padding: 0.8rem 1rem;
+border-left: 2px solid var(–rule);
+background: transparent;
+font-size: 0.85rem;
+color: var(–ink-light);
+line-height: 1.9;
+}
+
+.note.warn {
+border-left-color: var(–accent);
+background: var(–accent-light);
+}
+
+.note-label {
+font-family: ‘STIX Two Text’, serif;
+font-style: italic;
+font-size: 0.72rem;
+letter-spacing: 0.1em;
+color: var(–ink-faint);
+display: block;
+margin-bottom: 0.2rem;
+}
+
+.note.warn .note-label { color: var(–accent); }
+
+/* ══════════════════════════════════════════════════
+ORDERED STEPS — Classical numbering
+══════════════════════════════════════════════════ */
+.step {
+display: flex;
+gap: 0.8rem;
+margin: 0.8rem 0;
+align-items: baseline;
+}
+
+.step-n {
+font-family: ‘STIX Two Text’, ‘Times New Roman’, serif;
+font-style: italic;
+font-size: 0.85rem;
+color: var(–ink-faint);
+flex-shrink: 0;
+min-width: 1.8rem;
+text-align: right;
+}
+
+.step-t {
+flex: 1;
+font-size: 0.92rem;
+}
+
+/* ══════════════════════════════════════════════════
+TABLES — Scholarly ruled style (Booktabs)
+══════════════════════════════════════════════════ */
+.tbl-wrap {
+overflow-x: auto;
+margin: 1rem 0 1.5rem;
+-webkit-overflow-scrolling: touch;
+}
+
+table {
+width: 100%;
+border-collapse: collapse;
+font-size: 0.82rem;
+white-space: nowrap;
+}
+
+table caption {
+font-family: ‘STIX Two Text’, serif;
+font-style: italic;
+font-size: 0.72rem;
+color: var(–ink-faint);
+text-align: left;
+padding: 0 0 0.4rem;
+letter-spacing: 0.04em;
+}
+
+thead {
+border-top: 2px solid var(–rule);
+border-bottom: 1px solid var(–rule);
+}
+
+th {
+padding: 0.5rem 0.8rem;
+text-align: left;
+font-weight: 600;
+font-size: 0.78rem;
+letter-spacing: 0.04em;
+color: var(–ink);
+background: transparent;
+}
+
+td {
+padding: 0.45rem 0.8rem;
+border-bottom: 0.5px solid var(–rule-faint);
+color: var(–ink-light);
+}
+
+tbody tr:last-child { border-bottom: 1.5px solid var(–rule); }
+
+/* ══════════════════════════════════════════════════
+FORMULA BLOCK
+══════════════════════════════════════════════════ */
+.formula {
+text-align: center;
+padding: 1rem 0;
+margin: 0.5rem 0 1rem;
+font-family: ‘STIX Two Math’, ‘Cambria Math’, serif;
+font-size: 1.1rem;
+font-style: italic;
+letter-spacing: 0.02em;
+color: var(–ink);
+}
+
+.formula .eq-num {
+font-family: ‘STIX Two Text’, serif;
+font-size: 0.75rem;
+color: var(–ink-faint);
+float: right;
+margin-top: 0.3rem;
+}
+
+/* ══════════════════════════════════════════════════
+DIAGRAM — Minimal flow
+══════════════════════════════════════════════════ */
+.diagram {
+padding: 1.2rem 0;
+margin: 1rem 0;
+text-align: center;
+border-top: 0.5px solid var(–rule-faint);
+border-bottom: 0.5px solid var(–rule-faint);
+}
+
+.diagram-cap {
+font-family: ‘STIX Two Text’, serif;
+font-style: italic;
+font-size: 0.68rem;
+color: var(–ink-faint);
+letter-spacing: 0.06em;
+margin-bottom: 0.8rem;
+}
+
+.flow {
+display: flex;
+align-items: center;
+justify-content: center;
+flex-wrap: wrap;
+gap: 0.3rem;
+margin: 0.4rem 0;
+}
+
+.flow-node {
+border: 1px solid var(–rule);
+padding: 0.3rem 0.8rem;
+font-size: 0.75rem;
+letter-spacing: 0.04em;
+background: var(–paper);
+}
+
+.flow-node.filled {
+background: var(–ink);
+color: var(–paper);
+}
+
+.flow-arr {
+font-family: ‘STIX Two Math’, serif;
+font-size: 0.9rem;
+color: var(–ink-ghost);
+}
+
+/* ══════════════════════════════════════════════════
+FILE TREE
+══════════════════════════════════════════════════ */
+.tree {
+font-family: ‘Source Code Pro’, monospace;
+font-size: 0.76rem;
+line-height: 1.9;
+padding: 0.8rem 1rem;
+border: 0.5px solid var(–code-border);
+background: var(–code-bg);
+margin: 0.8rem 0 1.2rem;
+color: var(–ink-light);
+}
+
+.tree .hi { color: var(–accent); font-weight: 500; }
+.tree .dim { color: var(–ink-ghost); font-style: italic; }
+
+/* ══════════════════════════════════════════════════
+FOOTER
+══════════════════════════════════════════════════ */
+.colophon {
+text-align: center;
+padding: 3rem 1.5rem;
+border-top: 1px solid var(–rule);
+margin-top: 3rem;
+font-family: ‘STIX Two Text’, serif;
+font-style: italic;
+font-size: 0.72rem;
+color: var(–ink-ghost);
+letter-spacing: 0.06em;
+line-height: 2.2;
+}
+
+/* ══════════════════════════════════════════════════
+RESPONSIVE
+══════════════════════════════════════════════════ */
+@media (max-width: 480px) {
+html { font-size: 16px; }
+.page { padding: 0 1.2rem 4rem; }
+.ch-head { padding: 2rem 0 1.2rem; }
+}
+
+@media print {
+.toc-bar { display: none; }
+.cover { min-height: auto; page-break-after: always; }
+.ch-head { page-break-before: always; }
+body { font-size: 11pt; }
+}
+</style>
+
+</head>
+<body>
+
+<!-- ══════════ COVER ══════════ -->
+
+<header class="cover">
+  <div class="cover-rule-ornament">※ ※ ※</div>
+  <h1>私車排班系統<br>Discord Bot<br>建構教學手冊</h1>
+  <p class="cover-en">A Complete Guide to Building the PJSK Fleet Scheduling Bot<br>— From Zero to Deployment —</p>
+  <p class="cover-desc">
+    涵蓋系統架構、程式開發、功能實現<br>
+    與雲端部署之全方位工程指南
+  </p>
+  <div class="cover-meta">
+    Project SEKAI · Python · discord.py<br>
+    Technical Reference Manual · Version 2.0
+  </div>
+</header>
+
+<!-- ══════════ TOC ══════════ -->
+
+<nav class="toc-bar">
+  <div class="toc-trigger" onclick="toggleToc()" id="tocTrigger">
+    <span>目　錄</span>
+    <span class="arr">▾</span>
+  </div>
+  <div class="toc-body" id="tocBody">
+    <ul class="toc-list">
+      <li><a href="#ch0"><span class="ch-num">〇</span><span class="ch-link">前言：系統概述與設計理念</span></a></li>
+      <li><a href="#s01" class="sec-link"><span class="ch-num">§ 0.1</span>系統架構總覽</a></li>
+      <li><a href="#s02" class="sec-link"><span class="ch-num">§ 0.2</span>功能模組一覽</a></li>
+
+
+  <li><a href="#ch1"><span class="ch-num">壹</span><span class="ch-link">開發環境建置</span></a></li>
+  <li><a href="#s11" class="sec-link"><span class="ch-num">§ 1.1</span>Python 安裝與設定</a></li>
+  <li><a href="#s12" class="sec-link"><span class="ch-num">§ 1.2</span>依賴套件安裝</a></li>
+  <li><a href="#s13" class="sec-link"><span class="ch-num">§ 1.3</span>專案目錄結構</a></li>
+
+  <li><a href="#ch2"><span class="ch-num">貳</span><span class="ch-link">Discord 機器人註冊</span></a></li>
+  <li><a href="#s21" class="sec-link"><span class="ch-num">§ 2.1</span>Developer Portal 操作</a></li>
+  <li><a href="#s22" class="sec-link"><span class="ch-num">§ 2.2</span>Token 與權限設定</a></li>
+  <li><a href="#s23" class="sec-link"><span class="ch-num">§ 2.3</span>邀請機器人至伺服器</a></li>
+
+  <li><a href="#ch3"><span class="ch-num">參</span><span class="ch-link">Bot 核心框架建構</span></a></li>
+  <li><a href="#s31" class="sec-link"><span class="ch-num">§ 3.1</span>程式進入點與初始化</a></li>
+  <li><a href="#s32" class="sec-link"><span class="ch-num">§ 3.2</span>資料持久化機制</a></li>
+  <li><a href="#s33" class="sec-link"><span class="ch-num">§ 3.3</span>工具函數與格式化</a></li>
+
+  <li><a href="#ch4"><span class="ch-num">肆</span><span class="ch-link">成員系統</span></a></li>
+  <li><a href="#ch5"><span class="ch-num">伍</span><span class="ch-link">報班與排班系統</span></a></li>
+  <li><a href="#ch6"><span class="ch-num">陸</span><span class="ch-link">房間管理系統</span></a></li>
+  <li><a href="#ch7"><span class="ch-num">柒</span><span class="ch-link">控分與排名追蹤</span></a></li>
+  <li><a href="#ch8"><span class="ch-num">捌</span><span class="ch-link">自動回覆與娛樂模組</span></a></li>
+  <li><a href="#ch9"><span class="ch-num">玖</span><span class="ch-link">背景任務引擎</span></a></li>
+  <li><a href="#ch10"><span class="ch-num">拾</span><span class="ch-link">部署與運維</span></a></li>
+  <li><a href="#appx"><span class="ch-num">附</span><span class="ch-link">完整指令速查表</span></a></li>
+</ul>
+
+
+  </div>
+</nav>
+
+<!-- ══════════ MAIN CONTENT ══════════ -->
+
+<main class="page">
+
+<!-- ────────── 前言 ────────── -->
+
+<div class="ch-head" id="ch0">
+  <span class="num">PROLOGUE</span>
+  <h2>前言：系統概述與設計理念</h2>
+  <span class="sub">On the Purpose, Architecture &amp; Philosophy of this System</span>
+</div>
+
+<p class="first-para">本手冊旨在提供一份完整且系統化的技術文件，引導讀者從零開始建構一套專為<strong>世界計畫</strong>（<span class="en">Project SEKAI</span>）車隊活動設計的 <span class="en">Discord</span> 機器人管理系統。此系統涵蓋成員管理、自動排班、控分追蹤、房間協調及娛樂互動等多維度功能。</p>
+
+<h3 id="s01"><span class="sec-id">§ 0.1</span>系統架構總覽</h3>
+
+<div class="diagram">
+  <div class="diagram-cap">Figure 0-1. System Architecture Overview</div>
+  <div class="flow">
+    <span class="flow-node">Discord 使用者</span>
+    <span class="flow-arr">⟶</span>
+    <span class="flow-node">Discord API</span>
+    <span class="flow-arr">⟶</span>
+    <span class="flow-node filled">Bot 主程式</span>
+  </div>
+  <div class="flow" style="margin-top:0.6rem;">
+    <span class="flow-node">JSON 資料庫</span>
+    <span class="flow-arr">⟷</span>
+    <span class="flow-node filled">Bot 主程式</span>
+    <span class="flow-arr">⟷</span>
+    <span class="flow-node">matplotlib</span>
+  </div>
+  <div class="flow" style="margin-top:0.6rem;">
+    <span class="flow-node filled">Bot 主程式</span>
+    <span class="flow-arr">⟶</span>
+    <span class="flow-node">排名 API</span>
+  </div>
+</div>
+
+<p>本系統採用 <span class="en">Python</span> 搭配 <code>discord.py</code> 作為技術棧核心。資料持久化選用 <span class="en">JSON</span> 檔案儲存（輕量級，適合中小型車隊），圖表生成依賴 <code>matplotlib</code> 進行伺服器端渲染。架構遵循事件驅動模型——所有使用者互動透過斜線指令（<span class="en">Slash Commands</span>）觸發。</p>
+
+<h3 id="s02"><span class="sec-id">§ 0.2</span>功能模組一覽</h3>
+
+<div class="tbl-wrap">
+<table>
+  <caption>Table 0-1. Functional Modules</caption>
+  <thead><tr><th>模組</th><th>核心功能</th><th>關鍵技術</th></tr></thead>
+  <tbody>
+    <tr><td>成員系統</td><td>註冊綁定、倍率計算、多開設定、列表圖片</td><td>Slash Commands, matplotlib</td></tr>
+    <tr><td>報班排班</td><td>報班/取消、快捷指令、自動排班、班表圖片</td><td>排序演算法</td></tr>
+    <tr><td>房間管理</td><td>設定房號、換房、三十分鐘超時自動關閉</td><td>Channel API, asyncio</td></tr>
+    <tr><td>控分追蹤</td><td>排名即時查詢、歷史快照、分數預測</td><td>aiohttp, JSON storage</td></tr>
+    <tr><td>自動任務</td><td>每小時五十分提醒、超時回收、定時快照</td><td>Background loop</td></tr>
+    <tr><td>娛樂互動</td><td>八十五個觸發詞、一〇%復讀、五%隨機發言</td><td>Regex matching</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ────────── 第一章 ────────── -->
+
+<div class="ch-head" id="ch1">
+  <span class="num">CHAPTER I</span>
+  <h2>開發環境建置</h2>
+  <span class="sub">Setting Up the Development Environment</span>
+</div>
+
+<h3 id="s11"><span class="sec-id">§ 1.1</span><span class="en">Python</span> 安裝與設定</h3>
+
+<p>本系統要求 <span class="en">Python</span> 版本 ≥ 3.10。以下分述各平台安裝方式。</p>
+
+<h4><span class="en">macOS</span> 環境</h4>
+
+<div class="step"><span class="step-n">(i)</span><span class="step-t">安裝 <span class="en">Homebrew</span> 套件管理器（若尚未安裝）：</span></div>
+
+<pre><code><span class="tag">Terminal</span>
+/bin/bash -c <span class="str">"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"</span></code></pre>
+
+<div class="step"><span class="step-n">(ii)</span><span class="step-t">透過 <span class="en">Homebrew</span> 安裝 <span class="en">Python</span>：</span></div>
+
+<pre><code>brew install python
+python3 --version   <span class="cm"># 應顯示 Python 3.10+</span></code></pre>
+
+<h4><span class="en">Windows</span> 環境</h4>
+
+<div class="step"><span class="step-n">(i)</span><span class="step-t">前往 <code>python.org/downloads</code> 下載最新版安裝檔。</span></div>
+
+<div class="step"><span class="step-n">(ii)</span><span class="step-t">執行安裝程式，<strong>務必勾選 <span class="en">"Add Python to PATH"</span></strong>。</span></div>
+
+<div class="note warn">
+  <span class="note-label">Caveat</span>
+  若忘記勾選此選項，<span class="en">Python</span> 將無法於命令提示字元中直接使用。建議重新執行安裝程式並勾選。
+</div>
+
+<div class="step"><span class="step-n">(iii)</span><span class="step-t">驗證安裝——開啟命令提示字元（<span class="en">Win + R → cmd</span>）：</span></div>
+
+<pre><code>python --version
+pip --version</code></pre>
+
+<h3 id="s12"><span class="sec-id">§ 1.2</span>依賴套件安裝</h3>
+
+<div class="tbl-wrap">
+<table>
+  <caption>Table 1-1. Required Packages</caption>
+  <thead><tr><th>套件</th><th>用途</th><th>版本</th></tr></thead>
+  <tbody>
+    <tr><td><code>discord.py</code></td><td>Discord API 封裝庫</td><td>≥ 2.3</td></tr>
+    <tr><td><code>matplotlib</code></td><td>圖表與班表圖片生成</td><td>≥ 3.7</td></tr>
+    <tr><td><code>pandas</code></td><td>資料處理與分析</td><td>≥ 2.0</td></tr>
+    <tr><td><code>openpyxl</code></td><td>Excel 檔案讀寫</td><td>≥ 3.1</td></tr>
+    <tr><td><code>aiohttp</code></td><td>非同步 HTTP 請求</td><td>≥ 3.8</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>首先建立依賴清單檔案：</p>
+
+<pre><code><span class="tag">requirements.txt</span>
+discord.py>=2.3
+matplotlib>=3.7
+pandas>=2.0
+openpyxl>=3.1
+aiohttp>=3.8</code></pre>
+
+<p>執行安裝：</p>
+
+<pre><code><span class="cm"># macOS / Linux</span>
+pip3 install -r requirements.txt
+
+<span class="cm"># Windows</span>
+pip install -r requirements.txt</code></pre>
+
+<h3 id="s13"><span class="sec-id">§ 1.3</span>專案目錄結構</h3>
+
+<div class="tree">
+pjsk-car-bot/<br>
+├── <span class="hi">bot.py</span> <span class="dim">— 主程式</span><br>
+├── bullshit_generator.py <span class="dim">— 生成器模組</span><br>
+├── requirements.txt <span class="dim">— 套件清單</span><br>
+├── Dockerfile <span class="dim">— 容器化設定</span><br>
+├── render.yaml <span class="dim">— Render 部署設定</span><br>
+├── score_data.xlsx <span class="dim">— 控分資料（選用）</span><br>
+├── .gitignore<br>
+└── <span class="dim">自動生成：</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;├── pjsk_car_data.json <span class="dim">— 運行時資料</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;└── ranking_history.json <span class="dim">— 排名快照</span>
+</div>
+
+<pre><code><span class="cm"># macOS / Linux</span>
+mkdir ~/pjsk-car-bot && cd ~/pjsk-car-bot
+
+<span class="cm"># Windows</span>
+mkdir C:\pjsk-car-bot && cd C:\pjsk-car-bot</code></pre>
+
+<!-- ────────── 第二章 ────────── -->
+
+<div class="ch-head" id="ch2">
+  <span class="num">CHAPTER II</span>
+  <h2>Discord 機器人註冊</h2>
+  <span class="sub">Registering the Bot on Discord Developer Portal</span>
+</div>
+
+<h3 id="s21"><span class="sec-id">§ 2.1</span><span class="en">Developer Portal</span> 操作</h3>
+
+<div class="step"><span class="step-n">(i)</span><span class="step-t">前往 <code>discord.com/developers/applications</code>，以 Discord 帳號登入。</span></div>
+
+<div class="step"><span class="step-n">(ii)</span><span class="step-t">點擊右上角 <strong><span class="en">"New Application"</span></strong>，輸入名稱（建議 <code>PJSK私車Bot</code>），點擊 <strong><span class="en">"Create"</span></strong>。</span></div>
+
+<div class="step"><span class="step-n">(iii)</span><span class="step-t">左側導覽列點選 <strong><span class="en">"Bot"</span></strong> 標籤頁。</span></div>
+
+<h3 id="s22"><span class="sec-id">§ 2.2</span><span class="en">Token</span> 與權限設定</h3>
+
+<p><span class="en">Bot Token</span> 為機器人之身份認證密鑰，等同帳號密碼。</p>
+
+<div class="step"><span class="step-n">(i)</span><span class="step-t">點擊 <strong><span class="en">"Reset Token"</span></strong>，系統生成新 <span class="en">Token</span>。<strong>立即複製並安全保存</strong>——僅顯示一次。</span></div>
+
+<div class="note warn">
+  <span class="note-label">Security Warning</span>
+  Token 絕不可公開分享、提交至公開 Git 儲存庫、或以明文寫入程式碼。若懷疑外洩，立即 Reset。
+</div>
+
+<div class="step"><span class="step-n">(ii)</span><span class="step-t">於 <strong><span class="en">"Privileged Gateway Intents"</span></strong> 區塊開啟以下三項：</span></div>
+
+<div class="tbl-wrap">
+<table>
+  <caption>Table 2-1. Required Intents</caption>
+  <thead><tr><th>Intent</th><th>用途</th></tr></thead>
+  <tbody>
+    <tr><td><span class="en">PRESENCE INTENT</span></td><td>偵測成員在線狀態</td></tr>
+    <tr><td><span class="en">SERVER MEMBERS INTENT</span></td><td>存取伺服器成員資訊</td></tr>
+    <tr><td><span class="en">MESSAGE CONTENT INTENT</span></td><td>讀取訊息內容（關鍵字觸發必須）</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3 id="s23"><span class="sec-id">§ 2.3</span>邀請機器人至伺服器</h3>
+
+<div class="step"><span class="step-n">(i)</span><span class="step-t">左側點選 <strong><span class="en">OAuth2 → URL Generator</span></strong>。</span></div>
+
+<div class="step"><span class="step-n">(ii)</span><span class="step-t"><span class="en">SCOPES</span> 勾選 <code>bot</code> 與 <code>applications.commands</code>。</span></div>
+
+<div class="step"><span class="step-n">(iii)</span><span class="step-t"><span class="en">BOT PERMISSIONS</span> 勾選以下權限：</span></div>
+
+<div class="tbl-wrap">
+<table>
+  <caption>Table 2-2. Bot Permissions</caption>
+  <thead><tr><th>Permission</th><th>用途</th></tr></thead>
+  <tbody>
+    <tr><td><span class="en">Send Messages</span></td><td>發送訊息</td></tr>
+    <tr><td><span class="en">Manage Channels</span></td><td>修改頻道名稱（房間系統）</td></tr>
+    <tr><td><span class="en">Attach Files</span></td><td>發送圖片</td></tr>
+    <tr><td><span class="en">Read Message History</span></td><td>讀取歷史訊息</td></tr>
+    <tr><td><span class="en">Use Slash Commands</span></td><td>使用斜線指令</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="step"><span class="step-n">(iv)</span><span class="step-t">複製頁面底部生成的 <span class="en">URL</span>，於瀏覽器開啟，選擇目標伺服器後授權。</span></div>
+
+<!-- ────────── 第三章 ────────── -->
+
+<div class="ch-head" id="ch3">
+  <span class="num">CHAPTER III</span>
+  <h2>Bot 核心框架建構</h2>
+  <span class="sub">Core Framework: Initialization, Data Layer &amp; Utilities</span>
+</div>
+
+<h3 id="s31"><span class="sec-id">§ 3.1</span>程式進入點與初始化</h3>
+
+<p><code>bot.py</code> 之起始段落負責匯入模組、初始化 <span class="en">Discord Client</span> 及定義全域常數：</p>
+
+<pre><code><span class="tag">bot.py — imports &amp; init</span>
+<span class="imp">import</span> <span class="var">discord</span>
+<span class="imp">from</span> <span class="var">discord</span> <span class="imp">import</span> <span class="var">app_commands</span>
+<span class="imp">from</span> <span class="var">discord.ui</span> <span class="imp">import</span> <span class="cls">Button</span>, <span class="cls">View</span>, <span class="cls">Modal</span>, <span class="cls">TextInput</span>
+<span class="imp">import</span> <span class="var">json</span>, <span class="var">os</span>, <span class="var">random</span>, <span class="var">re</span>, <span class="var">asyncio</span>
+<span class="imp">from</span> <span class="var">datetime</span> <span class="imp">import</span> <span class="cls">datetime</span>, <span class="cls">timedelta</span>
+<span class="imp">from</span> <span class="var">io</span> <span class="imp">import</span> <span class="cls">BytesIO</span>
+
+<span class="cm"># matplotlib — headless backend</span>
+<span class="kw">try</span>:
+    <span class="imp">import</span> <span class="var">matplotlib</span>
+    <span class="var">matplotlib</span>.<span class="fn">use</span>(<span class="str">'Agg'</span>)
+    <span class="imp">import</span> <span class="var">matplotlib.pyplot</span> <span class="kw">as</span> <span class="var">plt</span>
+    <span class="imp">from</span> <span class="var">matplotlib</span> <span class="imp">import</span> <span class="var">rcParams</span>
+    <span class="var">rcParams</span>[<span class="str">'font.sans-serif'</span>] = [<span class="str">'Arial Unicode MS'</span>, <span class="str">'SimHei'</span>]
+    <span class="var">rcParams</span>[<span class="str">'axes.unicode_minus'</span>] = <span class="kw">False</span>
+    <span class="var">MPL_AVAILABLE</span> = <span class="kw">True</span>
+<span class="kw">except</span> <span class="cls">ImportError</span>:
+    <span class="var">MPL_AVAILABLE</span> = <span class="kw">False</span>
+
+<span class="cm"># Discord Client</span>
+<span class="var">intents</span> = <span class="var">discord</span>.<span class="cls">Intents</span>.<span class="fn">default</span>()
+<span class="var">intents</span>.<span class="var">message_content</span> = <span class="kw">True</span>
+<span class="var">intents</span>.<span class="var">members</span> = <span class="kw">True</span>
+<span class="var">client</span> = <span class="var">discord</span>.<span class="cls">Client</span>(<span class="var">intents</span>=<span class="var">intents</span>)
+<span class="var">tree</span> = <span class="var">app_commands</span>.<span class="cls">CommandTree</span>(<span class="var">client</span>)</code></pre>
+
+<div class="note">
+  <span class="note-label">Remark</span>
+  <code>matplotlib.use('Agg')</code> 將繪圖引擎設為無頭模式（<span class="en">Anti-Grain Geometry</span>）。伺服器環境無顯示器，此設定避免 <span class="en">GUI</span> 相關錯誤。
+</div>
+
+<h3 id="s32"><span class="sec-id">§ 3.2</span>資料持久化機制</h3>
+
+<p>資料採 <span class="en">JSON</span> 格式儲存，以使用者 <span class="en">Discord ID</span> 為主鍵：</p>
+
+<pre><code><span class="tag">bot.py — data I/O</span>
+<span class="kw">def</span> <span class="fn">load_data</span>():
+    <span class="kw">if</span> <span class="var">os</span>.<span class="var">path</span>.<span class="fn">exists</span>(<span class="var">DATA_FILE</span>):
+        <span class="kw">with</span> <span class="fn">open</span>(<span class="var">DATA_FILE</span>, <span class="str">"r"</span>, <span class="var">encoding</span>=<span class="str">"utf-8"</span>) <span class="kw">as</span> <span class="var">f</span>:
+            <span class="kw">return</span> <span class="var">json</span>.<span class="fn">load</span>(<span class="var">f</span>)
+    <span class="kw">return</span> {
+        <span class="str">"members"</span>: {},
+        <span class="str">"schedule"</span>: {},
+        <span class="str">"applicants"</span>: {},
+        <span class="str">"rooms"</span>: {},
+        <span class="str">"event"</span>: {},
+        <span class="str">"rewards"</span>: {}
+    }
+
+<span class="kw">def</span> <span class="fn">save_data</span>(<span class="var">data</span>):
+    <span class="kw">with</span> <span class="fn">open</span>(<span class="var">DATA_FILE</span>, <span class="str">"w"</span>, <span class="var">encoding</span>=<span class="str">"utf-8"</span>) <span class="kw">as</span> <span class="var">f</span>:
+        <span class="var">json</span>.<span class="fn">dump</span>(<span class="var">data</span>, <span class="var">f</span>, <span class="var">ensure_ascii</span>=<span class="kw">False</span>, <span class="var">indent</span>=<span class="num">2</span>)</code></pre>
+
+<h3 id="s33"><span class="sec-id">§ 3.3</span>工具函數與格式化</h3>
+
+<pre><code><span class="tag">bot.py — formatting</span>
+<span class="kw">def</span> <span class="fn">box_text</span>(<span class="var">title</span>, <span class="var">lines</span>):
+    <span class="var">border</span> = <span class="str">"* "</span> * <span class="num">20</span>
+    <span class="var">body</span> = <span class="str">"\n"</span>.<span class="fn">join</span>(<span class="str">f"  {l}"</span> <span class="kw">for</span> <span class="var">l</span> <span class="kw">in</span> <span class="var">lines</span>)
+    <span class="kw">return</span> <span class="str">f"```\n{border}\n  <<< {title} >>>\n{border}\n{body}\n{border}\n```"</span>
+
+<span class="kw">def</span> <span class="fn">format_multi</span>(<span class="var">v</span>):
+    <span class="kw">return</span> <span class="str">f"{v / 10000:.2f}萬"</span> <span class="kw">if</span> <span class="var">v</span> <span class="kw">else</span> <span class="str">"-"</span></code></pre>
+
+<!-- ────────── 第四章 ────────── -->
+
+<div class="ch-head" id="ch4">
+  <span class="num">CHAPTER IV</span>
+  <h2>成員系統</h2>
+  <span class="sub">Member Registration, Multiplier Calculation &amp; Roster</span>
+</div>
+
+<p>成員系統為整個機器人之基礎模組。新成員須先透過 <code>/註冊</code> 指令綁定個人資訊。</p>
+
+<pre><code><span class="tag">bot.py — /註冊</span>
+<span class="dec">@tree.command</span>(<span class="var">name</span>=<span class="str">"註冊"</span>, <span class="var">description</span>=<span class="str">"登記個人資訊"</span>)
+<span class="dec">@app_commands.describe</span>(
+    <span class="var">名稱</span>=<span class="str">"遊戲名稱"</span>, <span class="var">遊戲id</span>=<span class="str">"遊戲 ID"</span>,
+    <span class="var">倍率</span>=<span class="str">"倍率（如 2.45）"</span>, <span class="var">綜合力</span>=<span class="str">"綜合力數值"</span>
+)
+<span class="kw">async def</span> <span class="fn">register_cmd</span>(<span class="var">interaction</span>, <span class="var">名稱</span>: <span class="cls">str</span>,
+        <span class="var">遊戲id</span>: <span class="cls">str</span>, <span class="var">倍率</span>: <span class="cls">float</span>, <span class="var">綜合力</span>: <span class="cls">int</span>,
+        <span class="var">多開</span>: <span class="cls">str</span> = <span class="str">"單開"</span>, <span class="var">s6綜合</span>: <span class="cls">int</span> = <span class="kw">None</span>):
+    <span class="var">uid</span> = <span class="fn">str</span>(<span class="var">interaction</span>.<span class="var">user</span>.<span class="var">id</span>)
+    <span class="var">bot_data</span>[<span class="str">"members"</span>][<span class="var">uid</span>] = {
+        <span class="str">"name"</span>: <span class="var">名稱</span>, <span class="str">"game_id"</span>: <span class="var">遊戲id</span>,
+        <span class="str">"ratio"</span>: <span class="var">倍率</span>, <span class="str">"power"</span>: <span class="var">綜合力</span>,
+        <span class="str">"multi"</span>: <span class="var">多開</span>, <span class="str">"s6_power"</span>: <span class="var">s6綜合</span>,
+        <span class="str">"push_hours"</span>: <span class="num">0</span>, <span class="str">"run_hours"</span>: <span class="num">0</span>,
+        <span class="str">"registered_at"</span>: <span class="var">datetime</span>.<span class="fn">now</span>().<span class="fn">isoformat</span>()
+    }
+    <span class="fn">save_data</span>(<span class="var">bot_data</span>)</code></pre>
+
+<h4>倍率計算公式</h4>
+
+<p>設隊長加成百分比為 <span class="math">L</span>，四位隊員加成百分比為 <span class="math">M</span><sub>1</sub>, <span class="math">M</span><sub>2</sub>, <span class="math">M</span><sub>3</sub>, <span class="math">M</span><sub>4</sub>，則團隊倍率 <span class="math">R</span> 定義為：</p>
+
+<div class="formula">
+  <span class="math">R</span> = (<span class="math">L</span> + 100 + (<span class="math">M</span><sub>1</sub> + <span class="math">M</span><sub>2</sub> + <span class="math">M</span><sub>3</sub> + <span class="math">M</span><sub>4</sub>) / 5) / 100
+  <span class="eq-num">(4.1)</span>
+</div>
+
+<p>結果保留至小數點後兩位。</p>
+
+<!-- ────────── 第五章 ────────── -->
+
+<div class="ch-head" id="ch5">
+  <span class="num">CHAPTER V</span>
+  <h2>報班與排班系統</h2>
+  <span class="sub">Shift Registration &amp; Automatic Scheduling Algorithm</span>
+</div>
+
+<p>系統支援二種角色：<strong>推手</strong>（操作多帳號之推車者）與<strong>跑者</strong>（參與跑分之成員），提供完整指令與快捷指令兩種操作方式。</p>
+
+<div class="tbl-wrap">
+<table>
+  <caption>Table 5-1. Scheduling Commands</caption>
+  <thead><tr><th>指令</th><th>說明</th><th>範例</th></tr></thead>
+  <tbody>
+    <tr><td><code>/報班</code></td><td>完整報班</td><td><code>/報班 時段:08-12 角色:推手</code></td></tr>
+    <tr><td><code>/原推</code></td><td>快捷：原帳號</td><td><code>/原推 08-12</code></td></tr>
+    <tr><td><code>/s6</code></td><td>快捷：S6 帳號</td><td><code>/s6 08-12</code></td></tr>
+    <tr><td><code>/雙</code></td><td>快捷：雙開</td><td><code>/雙 08-12</code></td></tr>
+    <tr><td><code>/取消報班</code></td><td>取消報名</td><td><code>/取消報班 時段:08-10</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4>自動排班演算法</h4>
+
+<p>排班之核心邏輯為：以倍率高低為主要排序依據，倍率差距在 <span class="math">0.05</span> 以內者依報名先後排列。每時段 P1 固定車主（<span class="en">omega</span>），P2–P5 為四個推手位置。</p>
+
+<pre><code><span class="tag">bot.py — auto scheduling</span>
+<span class="kw">async def</span> <span class="fn">refresh_schedule</span>():
+    <span class="kw">for</span> <span class="var">slot</span>, <span class="var">apps</span> <span class="kw">in</span> <span class="var">bot_data</span>[<span class="str">"applicants"</span>].<span class="fn">items</span>():
+        <span class="kw">for</span> <span class="var">a</span> <span class="kw">in</span> <span class="var">apps</span>:
+            <span class="var">info</span> = <span class="var">bot_data</span>[<span class="str">"members"</span>].<span class="fn">get</span>(<span class="var">a</span>[<span class="str">"uid"</span>], {})
+            <span class="var">a</span>[<span class="str">"ratio"</span>] = <span class="var">info</span>.<span class="fn">get</span>(<span class="str">"ratio"</span>, <span class="num">0</span>)
+
+        <span class="var">apps</span>.<span class="fn">sort</span>(<span class="var">key</span>=<span class="kw">lambda</span> <span class="var">x</span>: (-<span class="var">x</span>[<span class="str">"ratio"</span>], <span class="var">x</span>[<span class="str">"time"</span>]))
+
+        <span class="var">bot_data</span>[<span class="str">"schedule"</span>][<span class="var">slot</span>] = {
+            <span class="str">"P1"</span>: <span class="str">"omega"</span>,
+            <span class="str">"P2"</span>: <span class="var">apps</span>[<span class="num">0</span>] <span class="kw">if</span> <span class="fn">len</span>(<span class="var">apps</span>) > <span class="num">0</span> <span class="kw">else</span> <span class="kw">None</span>,
+            <span class="str">"P3"</span>: <span class="var">apps</span>[<span class="num">1</span>] <span class="kw">if</span> <span class="fn">len</span>(<span class="var">apps</span>) > <span class="num">1</span> <span class="kw">else</span> <span class="kw">None</span>,
+            <span class="str">"P4"</span>: <span class="var">apps</span>[<span class="num">2</span>] <span class="kw">if</span> <span class="fn">len</span>(<span class="var">apps</span>) > <span class="num">2</span> <span class="kw">else</span> <span class="kw">None</span>,
+            <span class="str">"P5"</span>: <span class="var">apps</span>[<span class="num">3</span>] <span class="kw">if</span> <span class="fn">len</span>(<span class="var">apps</span>) > <span class="num">3</span> <span class="kw">else</span> <span class="kw">None</span>,
+        }
+    <span class="fn">save_data</span>(<span class="var">bot_data</span>)</code></pre>
+
+<h4>班表輸出格式</h4>
+
+<pre><code><span class="tag">output format</span>
+═══════════════════════════════════════════════════════════════
+                  世界計畫私車班表 — 2025-01-30
+═══════════════════════════════════════════════════════════════
+ 時間  │ 車種 │ 平均 │ P1    │ P2(S6)            │ P3       │ P4
+───────┼──────┼──────┼───────┼───────────────────┼──────────┼──────
+ 08:00 │ 蝦   │ 2.45 │ omega │ 小明(2.50/30.25萬)│ 小華(2.48)│ 小美
+ 09:00 │ 蝦   │ 2.42 │ omega │ 阿花(2.45/28.50萬)│ 阿強(2.44)│ —
+═══════════════════════════════════════════════════════════════</code></pre>
+
+<!-- ────────── 第六章 ────────── -->
+
+<div class="ch-head" id="ch6">
+  <span class="num">CHAPTER VI</span>
+  <h2>房間管理系統</h2>
+  <span class="sub">Dynamic Channel Renaming &amp; Auto-Timeout</span>
+</div>
+
+<p>房間管理系統允許車隊成員設定當前遊戲房號與車種。系統自動將頻道名稱修改為「房號-車種」格式，並於三十分鐘無活動後自動還原原始名稱。</p>
+
+<pre><code><span class="tag">bot.py — /設定房間</span>
+<span class="dec">@tree.command</span>(<span class="var">name</span>=<span class="str">"設定房間"</span>, <span class="var">description</span>=<span class="str">"設定遊戲房間"</span>)
+<span class="kw">async def</span> <span class="fn">room_cmd</span>(<span class="var">interaction</span>, <span class="var">房號</span>: <span class="cls">str</span>, <span class="var">車種</span>: <span class="cls">str</span>):
+    <span class="var">ch</span> = <span class="var">interaction</span>.<span class="var">channel</span>
+    <span class="var">original_name</span> = <span class="var">ch</span>.<span class="var">name</span>
+    <span class="kw">await</span> <span class="var">ch</span>.<span class="fn">edit</span>(<span class="var">name</span>=<span class="str">f"{房號}-{車種}"</span>)
+    <span class="var">bot_data</span>[<span class="str">"rooms"</span>][<span class="fn">str</span>(<span class="var">ch</span>.<span class="var">id</span>)] = {
+        <span class="str">"room_id"</span>: <span class="var">房號</span>,
+        <span class="str">"car_type"</span>: <span class="var">車種</span>,
+        <span class="str">"original_name"</span>: <span class="var">original_name</span>,
+        <span class="str">"last_activity"</span>: <span class="var">datetime</span>.<span class="fn">now</span>().<span class="fn">isoformat</span>()
+    }
+    <span class="fn">save_data</span>(<span class="var">bot_data</span>)</code></pre>
+
+<!-- ────────── 第七章 ────────── -->
+
+<div class="ch-head" id="ch7">
+  <span class="num">CHAPTER VII</span>
+  <h2>控分與排名追蹤</h2>
+  <span class="sub">Score Control &amp; Ranking Snapshot System</span>
+</div>
+
+<p>控分系統透過 PJSK 排名 API 即時擷取活動排名資料，定時保存快照至 <code>ranking_history.json</code>，每小時自動紀錄，最多保留三百三十六筆（十四天）。</p>
+
+<!-- ────────── 第八章 ────────── -->
+
+<div class="ch-head" id="ch8">
+  <span class="num">CHAPTER VIII</span>
+  <h2>自動回覆與娛樂模組</h2>
+  <span class="sub">Keyword Triggers, Echo &amp; Random Responses</span>
+</div>
+
+<p>娛樂模組包含三層回覆機制，依優先順序觸發：</p>
+
+<div class="diagram">
+  <div class="diagram-cap">Figure 8-1. Auto-Reply Trigger Flow</div>
+  <div class="flow">
+    <span class="flow-node">收到訊息</span>
+    <span class="flow-arr">⟶</span>
+    <span class="flow-node">關鍵字匹配？</span>
+    <span class="flow-arr">⟶</span>
+    <span class="flow-node filled">回覆</span>
+  </div>
+  <div class="flow" style="margin-top:0.5rem;">
+    <span class="flow-arr" style="visibility:hidden;">⟶</span>
+    <span class="flow-arr">↓ No</span>
+  </div>
+  <div class="flow">
+    <span class="flow-node">5% 隨機廢話？</span>
+    <span class="flow-arr">⟶</span>
+    <span class="flow-node filled">回覆</span>
+  </div>
+  <div class="flow" style="margin-top:0.5rem;">
+    <span class="flow-arr" style="visibility:hidden;">⟶</span>
+    <span class="flow-arr">↓ No</span>
+  </div>
+  <div class="flow">
+    <span class="flow-node">10% 復讀？</span>
+    <span class="flow-arr">⟶</span>
+    <span class="flow-node filled">復讀原文</span>
+  </div>
+</div>
+
+<p>目前配置二十五組、共八十五個觸發詞，涵蓋問候、遊戲術語、日常用語等分類。</p>
+
+<!-- ────────── 第九章 ────────── -->
+
+<div class="ch-head" id="ch9">
+  <span class="num">CHAPTER IX</span>
+  <h2>背景任務引擎</h2>
+  <span class="sub">Background Task Engine: Reminders, Timeouts &amp; Snapshots</span>
+</div>
+
+<p>背景任務以 <code>asyncio</code> 非同步迴圈實現，每六十秒執行一次檢查：</p>
+
+<div class="tbl-wrap">
+<table>
+  <caption>Table 9-1. Background Tasks</caption>
+  <thead><tr><th>任務</th><th>觸發條件</th><th>動作</th></tr></thead>
+  <tbody>
+    <tr><td>排班提醒</td><td>每小時 :50</td><td>@mention 下時段排班成員</td></tr>
+    <tr><td>房間超時</td><td>每分鐘</td><td>關閉三十分鐘無活動之房間</td></tr>
+    <tr><td>排名快照</td><td>每小時 :00–:01</td><td>擷取 top 100 排名並存檔</td></tr>
+  </tbody>
+</table>
+</div>
+
+<pre><code><span class="tag">bot.py — background loop</span>
+<span class="kw">async def</span> <span class="fn">reminder_task</span>():
+    <span class="kw">await</span> <span class="var">client</span>.<span class="fn">wait_until_ready</span>()
+    <span class="kw">while not</span> <span class="var">client</span>.<span class="var">is_closed</span>():
+        <span class="var">now</span> = <span class="var">datetime</span>.<span class="fn">now</span>()
+
+        <span class="kw">if</span> <span class="var">now</span>.<span class="var">minute</span> == <span class="num">50</span>:   <span class="cm"># ① 排班提醒</span>
+            ...
+        <span class="kw">for</span> <span class="var">cid</span> <span class="kw">in</span> <span class="var">bot_data</span>[<span class="str">"rooms"</span>]:  <span class="cm"># ② 房間超時</span>
+            ...
+        <span class="kw">if</span> <span class="var">now</span>.<span class="var">minute</span> <= <span class="num">1</span>:   <span class="cm"># ③ 排名快照</span>
+            <span class="kw">await</span> <span class="fn">record_ranking_snapshot</span>()
+
+        <span class="kw">await</span> <span class="var">asyncio</span>.<span class="fn">sleep</span>(<span class="num">60</span>)</code></pre>
+
+<!-- ────────── 第十章 ────────── -->
+
+<div class="ch-head" id="ch10">
+  <span class="num">CHAPTER X</span>
+  <h2>部署與運維</h2>
+  <span class="sub">Local Execution, Cloud Deployment &amp; Maintenance</span>
+</div>
+
+<h4>本地端啟動</h4>
+
+<pre><code><span class="tag">start.sh (macOS / Linux)</span>
+<span class="cm">#!/bin/bash</span>
+<span class="kw">export</span> <span class="var">DISCORD_BOT_TOKEN</span>=<span class="str">"your-token-here"</span>
+python3 bot.py</code></pre>
+
+<pre><code><span class="tag">start.bat (Windows)</span>
+<span class="kw">set</span> DISCORD_BOT_TOKEN=your-token-here
+python bot.py</code></pre>
+
+<h4><span class="en">Render</span> 雲端部署</h4>
+
+<div class="step"><span class="step-n">(i)</span><span class="step-t">準備 <code>Dockerfile</code>：</span></div>
+
+<pre><code><span class="tag">Dockerfile</span>
+<span class="kw">FROM</span> python:3.11-slim
+<span class="kw">WORKDIR</span> /app
+<span class="kw">RUN</span> apt-get update && apt-get install -y fonts-noto-cjk \
+    && rm -rf /var/lib/apt/lists/*
+<span class="kw">COPY</span> requirements.txt .
+<span class="kw">RUN</span> pip install --no-cache-dir -r requirements.txt
+<span class="kw">RUN</span> rm -rf /root/.cache/matplotlib
+<span class="kw">COPY</span> bot.py bullshit_generator.py score_data.xlsx* ./
+<span class="kw">CMD</span> [<span class="str">"python"</span>, <span class="str">"bot.py"</span>]</code></pre>
+
+<div class="step"><span class="step-n">(ii)</span><span class="step-t">於 <span class="en">GitHub</span> 建立 <span class="en">Private Repository</span>，上傳所有檔案。</span></div>
+
+<div class="step"><span class="step-n">(iii)</span><span class="step-t">於 <code>render.com</code> 以 <span class="en">GitHub</span> 帳號登入，建立 <strong><span class="en">Background Worker</span></strong>，連結儲存庫。</span></div>
+
+<div class="step"><span class="step-n">(iv)</span><span class="step-t">設定環境變數 <code>DISCORD_BOT_TOKEN</code>，選擇 <span class="en">Docker Runtime</span>，建立服務。</span></div>
+
+<div class="note">
+  <span class="note-label">On Maintenance</span>
+  建議每週備份 <code>pjsk_car_data.json</code>、每季輪換 Token、每日檢查 Render Logs。修改程式碼後 push 至 GitHub，Render 將自動重新部署。
+</div>
+
+<!-- ────────── 附錄 ────────── -->
+
+<div class="ch-head" id="appx">
+  <span class="num">APPENDIX</span>
+  <h2>完整指令速查表</h2>
+  <span class="sub">Complete Command Reference</span>
+</div>
+
+<div class="tbl-wrap">
+<table>
+  <caption>Table A-1. Slash Commands</caption>
+  <thead><tr><th>指令</th><th>功能</th><th>必要參數</th></tr></thead>
+  <tbody>
+    <tr><td><code>/註冊</code></td><td>登記個人資訊</td><td>名稱、遊戲ID、倍率、綜合力</td></tr>
+    <tr><td><code>/倍率計算</code></td><td>計算隊伍倍率</td><td>隊長%、隊員1–4%</td></tr>
+    <tr><td><code>/成員列表</code></td><td>成員列表圖片</td><td>—</td></tr>
+    <tr><td><code>/報班</code></td><td>報名排班</td><td>時段、角色</td></tr>
+    <tr><td><code>/原推</code></td><td>快捷：原帳號報班</td><td>時段</td></tr>
+    <tr><td><code>/s6</code></td><td>快捷：S6 報班</td><td>時段</td></tr>
+    <tr><td><code>/雙</code></td><td>快捷：雙開報班</td><td>時段</td></tr>
+    <tr><td><code>/取消報班</code></td><td>取消報名</td><td>時段</td></tr>
+    <tr><td><code>/確認排班</code></td><td>執行自動排班</td><td>—</td></tr>
+    <tr><td><code>/班表</code></td><td>班表圖片</td><td>日期（選填）</td></tr>
+    <tr><td><code>/設定房間</code></td><td>設定遊戲房號</td><td>房號、車種</td></tr>
+    <tr><td><code>/換房</code></td><td>更換房號</td><td>新房號</td></tr>
+    <tr><td><code>/關閉房間</code></td><td>手動關閉房間</td><td>—</td></tr>
+    <tr><td><code>/活動排名</code></td><td>即時排名查詢</td><td>名次</td></tr>
+    <tr><td><code>/控分系統</code></td><td>控分計算器</td><td>目標分數</td></tr>
+    <tr><td><code>/發放獎勵</code></td><td>私密發放（管理員）</td><td>成員、內容</td></tr>
+    <tr><td><code>/查詢獎勵</code></td><td>私密查詢獎勵</td><td>—</td></tr>
+  </tbody>
+</table>
+</div>
+
+</main>
+
+<!-- ══════════ COLOPHON ══════════ -->
+
+<footer class="colophon">
+  PJSK Fleet Scheduling System · Discord Bot<br>
+  Technical Reference Manual · Version 2.0<br>
+  ·<br>
+  Typeset in Noto Serif TC, STIX Two &amp; Source Code Pro
+</footer>
+
+<script>
+function toggleToc(){
+  document.getElementById('tocTrigger').classList.toggle('open');
+  document.getElementById('tocBody').classList.toggle('open');
+}
+document.querySelectorAll('.toc-list a').forEach(a=>{
+  a.addEventListener('click',()=>{
+    document.getElementById('tocTrigger').classList.remove('open');
+    document.getElementById('tocBody').classList.remove('open');
+  });
+});
+</script>
+
+</body>
+</html>
